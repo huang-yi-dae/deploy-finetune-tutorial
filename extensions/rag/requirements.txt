@@ -1,0 +1,26 @@
+# 依赖锁文件 —— 运行时 + 测试 + LoRA 合并/烘焙工具
+#
+# 运行环境：Python 3.11
+#   （与 LLaMA-Factory 0.9.5 的 requires-python>=3.11、numpy 2.4 的 >=3.11 对齐）
+#
+# 安装：
+#   python -m venv .venv
+#   .venv\Scripts\python -m pip install -r requirements.txt
+#
+# 说明：
+#   - Web 服务只用标准库 http.server + SSE，没有 Flask/FastAPI/uvicorn 依赖。
+#   - transformers 只用于加载本地 tokenizer 做 token 预算核算，不加载模型权重。
+#   - numpy / safetensors 只被 tools/ollama_import/ 下的合并与烘焙脚本使用。
+
+# 服务配置读取
+PyYAML==6.0.3
+
+# 本地 tokenizer（token 预算核算），不加载权重
+transformers==5.6.0
+
+# GGUF 烘焙脚本
+numpy==2.4.6
+safetensors==0.8.0
+
+# 测试
+pytest==8.4.2

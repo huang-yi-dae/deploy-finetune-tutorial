@@ -1,0 +1,4 @@
+{"prompt":"user: model","response":"assistant: tune"}
+{"prompt":"user: run code","response":"assistant: test"}
+{"prompt":"user: 部署","response":"assistant: server"}
+{"prompt":"user: 微调","response":"assistant: lora"}

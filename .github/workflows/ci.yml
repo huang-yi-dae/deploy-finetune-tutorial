@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rag-extension:
+    name: RAG extension (python ${{ matrix.python-version }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    # RAG 是仓库内的拓展模块，自持 app.py / rag.py / tests / web / demo，
+    # 所以整个 job 的工作目录固定为 extensions/rag，下面所有路径都相对它。
+    defaults:
+      run:
+        working-directory: extensions/rag
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.11"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: extensions/rag/requirements.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run frontend tests
+        # 纯前端策略与流式切分：capabilities.js 决定 RAG/发送门控，segmentation.js 决定切分。
+        run: node --test tests/test_capabilities.js tests/test_protocol.js tests/test_protocol_payload.js tests/test_segmentation.js
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Run test suite
+        # Python unittest 用例由 pytest 驱动；全部使用合成假上游，不访问网络与本机 Ollama。
+        run: python -m pytest tests -q
+
+      - name: Validate demo corpus against the project schema
+        # 公开演示语料必须能被 rag.validate_corpus 接受，否则仓库示例不可用。
+        run: python -c "import pathlib, rag; root = pathlib.Path('demo/knowledge_base'); rag.validate_corpus(rag.load_corpus(root / 'corpus.json', root / 'raw'), root / 'raw'); print('demo corpus ok')"
+
+  # 需要本机 Ollama + 已拉取模型的实验步骤无法在 CI 复现，这里显式跳过而不是假装跑过。
+  # 被跳过的部分：
+  #   1. `python app.py index`   —— 需要本机 Ollama 的 qwen3-embedding:0.6b 生成真实向量
+  #   2. `python app.py serve`   —— 需要本机 Ollama 的 qwen3:0.6b 进行真实生成
+  #   3. LoRA 训练与 GGUF 烘焙    —— 需要 GPU/CPU 权重环境与 LLaMA-Factory
+  #   4. 四模式真实链路评测        —— 需要已导入的 LoRA 实验模型
+  skipped-needs-local-models:
+    name: Local-model steps are intentionally skipped
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain why this job has no steps
+        run: |
+          echo "Requires a local Ollama runtime with qwen3:0.6b and qwen3-embedding:0.6b."
+          echo "See extensions/rag/README.md for the manual procedure."

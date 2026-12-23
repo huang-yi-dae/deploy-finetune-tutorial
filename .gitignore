@@ -1,0 +1,71 @@
+# ── Python ──────────────────────────────────────────────────────────
+.venv/
+.venv-gpu/
+.venv-cpu/
+.ci-venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# ── 密钥与本地配置 ────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ── 模型权重 / GGUF / 合并产物（绝不入库）──────────────────────
+*.gguf
+*.gguf.*
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+
+# ── 训练与推理产物 ──────────────────────────────────────────────
+.runtime/
+.runs/
+output/
+labs/output/
+
+# ── 私人资料与真实数据（绝不入库）──────────────────────────────
+/data/
+/knowledge_base/
+extensions/rag/data/
+extensions/rag/knowledge_base/
+extensions/rag/models/
+extensions/rag/output/
+
+# ── 本机 Ollama 数据目录 ────────────────────────────────────────
+.ollama/
+ollama/
+
+# ── 日志与缓存 ──────────────────────────────────────────────────
+*.log
+logs/
+.cache/
+Thumbs.db
+.DS_Store
+
+# ── 构建产物 / 测试产物 / 截图 ─────────────────────────────────
+dist/
+build/
+coverage/
+htmlcov/
+screenshots/
+shots/
+test-results/
+
+# ── 本机演示稿导出物 ───────────────────────────────────────────
+qwen3_chat_rag_style_deck_*.pptx
+qwen3_chat_rag_style_deck_*.source.html
+
+# ── 扩展模块本地运行时 ─────────────────────────────────────────
+extensions/rag/.venv/
+extensions/rag/.ci-venv/
+extensions/rag/__pycache__/

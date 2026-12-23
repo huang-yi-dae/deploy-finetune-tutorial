@@ -1,0 +1,12 @@
+{"prompt":"user: hello","response":"assistant: world"}
+{"prompt":"user: deploy model","response":"assistant: server"}
+{"prompt":"user: fine tune","response":"assistant: lora"}
+{"prompt":"user: gpu","response":"assistant: memory"}
+{"prompt":"user: cpu","response":"assistant: run"}
+{"prompt":"user: test code","response":"assistant: good"}
+{"prompt":"user: small model","response":"assistant: fast"}
+{"prompt":"user: big model","response":"assistant: slow"}
+{"prompt":"user: token","response":"assistant: data"}
+{"prompt":"user: service","response":"assistant: deploy"}
+{"prompt":"user: learn","response":"assistant: test"}
+{"prompt":"user: 量化","response":"assistant: memory"}

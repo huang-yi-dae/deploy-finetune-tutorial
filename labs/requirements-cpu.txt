@@ -1,0 +1,4 @@
+# 可选：仅当仓库根共享 .venv 不可用时，先创建独立 CPU 环境。
+# Windows 示例：python -m venv .venv-cpu；.venv-cpu\Scripts\python -m pip install -r requirements-cpu.txt
+--index-url https://download.pytorch.org/whl/cpu
+torch==2.6.0

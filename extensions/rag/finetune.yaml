@@ -1,0 +1,34 @@
+# 课程设计：小数据只学聊天格式与口吻，事实交给 RAG。
+model_name_or_path: models/Qwen3-0.6B
+trust_remote_code: false
+stage: sft
+do_train: true
+finetuning_type: lora
+lora_target: q_proj,v_proj
+lora_rank: 4
+lora_alpha: 8
+lora_dropout: 0.05
+# 多轮对话主题：40 条合成样本，4—6 行历史；从 v3.1 adapter 另起 1 epoch。
+adapter_name_or_path: output/chat_lora_20261101_182826_887
+dataset_dir: data
+dataset: companion_chat_multiturn
+template: qwen3_nothink
+cutoff_len: 128
+overwrite_cache: true
+preprocessing_num_workers: 1
+# run.ps1会替换成带时间戳的新目录。
+output_dir: output/chat_lora
+overwrite_output_dir: false
+logging_steps: 5
+save_steps: 20
+plot_loss: true
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 1
+learning_rate: 1.0e-4
+max_steps: 40
+lr_scheduler_type: constant
+use_cpu: true
+fp16: false
+bf16: false
+report_to: none
+dataloader_num_workers: 0

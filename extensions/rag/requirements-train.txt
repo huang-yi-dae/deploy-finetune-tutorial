@@ -1,0 +1,25 @@
+# 依赖锁文件 —— LoRA 合并 / GGUF 烘焙 / 微调训练
+#
+# 运行环境：Python 3.11
+#   （llamafactory 0.9.5 要求 >=3.11）
+#
+# 安装：
+#   python -m venv .venv
+#   .venv\Scripts\python -m pip install -r requirements.txt -r requirements-train.txt
+#
+# 说明：
+#   - 这些依赖只在 tools/ollama_import/ 与微调流程里用到，运行网页服务本身不需要。
+#   - 版本与 llamafactory 0.9.5 的约束一致：
+#       accelerate<=1.11.0, datasets<=4.0.0, peft<=0.18.1, transformers<=5.6.0
+#   - 本机使用的是 torch 2.6.0+cpu（CPU 版）。如需 GPU，改用对应 CUDA 版本的 torch，
+#     并让 pip 从官方 CUDA 索引获取，例如：
+#       pip install torch --index-url https://download.pytorch.org/whl/cu121
+
+torch==2.6.0
+transformers==5.6.0
+peft==0.18.1
+safetensors==0.8.0
+numpy==2.4.6
+llamafactory==0.9.5
+datasets==4.0.0
+accelerate==1.11.0

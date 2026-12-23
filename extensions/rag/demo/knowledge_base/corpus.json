@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "topics": [
+    {"id": "identity", "title": "身份", "description": "称呼、所在地、年龄等本人身份信息。"},
+    {"id": "relationships", "title": "关系", "description": "家人、朋友、宠物等与本人的关系信息。"},
+    {"id": "experiences", "title": "个人经历", "description": "学习、工作、生活中的过往经历与习惯。"},
+    {"id": "courses", "title": "课程", "description": "正在或曾经修读的课程、作业与考核安排。"},
+    {"id": "preferences", "title": "偏好与约定", "description": "饮食、阅读、运动等日常偏好与长期约定。"}
+  ],
+  "items": [
+    {"id": "identity-1", "topic_id": "identity", "title": "称呼", "text": "本人叫阿岚，助手称呼为阿岚。", "recorded_at": "2026-01-05", "validity": "公开演示语料，仅用于示例。", "active": true, "source": {"file": "demo_chat_01.txt", "lines": [1, 2]}},
+    {"id": "identity-2", "topic_id": "identity", "title": "所在城市与区", "text": "住在示例市示例区。", "recorded_at": "2026-01-05", "validity": "公开演示语料，仅用于示例。", "active": true, "source": {"file": "demo_chat_01.txt", "lines": [3, 4]}},
+    {"id": "identity-3", "topic_id": "identity", "title": "旧住址（已失效）", "text": "以前住在示例旧城区。", "recorded_at": "2025-06-01", "validity": "已搬迁，保留仅供追溯，不参与检索。", "active": false, "source": {"file": "demo_chat_01.txt", "lines": [3, 4]}},
+    {"id": "relationships-1", "topic_id": "relationships", "title": "宠物", "text": "养了一只叫豆子的橘猫。", "recorded_at": "2026-01-05", "validity": "公开演示语料，仅用于示例。", "active": true, "source": {"file": "demo_chat_01.txt", "lines": [5, 6]}},
+    {"id": "relationships-2", "topic_id": "relationships", "title": "母亲的昵称", "text": "母亲昵称是示例阿姨。", "recorded_at": "2026-01-05", "validity": "公开演示语料，仅用于示例。", "active": true, "source": {"file": "demo_chat_01.txt", "lines": [25, 26]}},
+    {"id": "experiences-1", "topic_id": "experiences", "title": "日语学习经历", "text": "以前在示例中学过两年日语。", "recorded_at": "2026-01-05", "validity": "公开演示语料，仅用于示例。", "active": true, "source": {"file": "demo_chat_01.txt", "lines": [19, 20]}},
+    {"id": "experiences-2", "topic_id": "experiences", "title": "晨跑习惯", "text": "每天早上六点起床跑步。", "recorded_at": "2026-01-05", "validity": "公开演示语料，仅用于示例。", "active": true, "source": {"file": "demo_chat_01.txt", "lines": [23, 24]}},
+    {"id": "experiences-3", "topic_id": "experiences", "title": "吉他学习", "text": "最近在学吉他，卡在扫弦上。", "recorded_at": "2026-01-05", "validity": "公开演示语料，仅用于示例。", "active": true, "source": {"file": "demo_chat_01.txt", "lines": [7, 8]}},
+    {"id": "courses-1", "topic_id": "courses", "title": "选修课时间与地点", "text": "下周三下午有示例选修课，在示例楼三层。", "recorded_at": "2026-01-05", "validity": "公开演示语料，仅用于示例。", "active": true, "source": {"file": "demo_chat_02.txt", "lines": [1, 2, 3, 4]}},
+    {"id": "courses-2", "topic_id": "courses", "title": "作业与考核", "text": "作业每周三交一次，期中考核写一份示例报告，答辩安排在下个月。", "recorded_at": "2026-01-05", "validity": "公开演示语料，仅用于示例。", "active": true, "source": {"file": "demo_chat_02.txt", "lines": [7, 8, 9, 10, 27, 28]}},
+    {"id": "courses-3", "topic_id": "courses", "title": "编程课", "text": "选了示例编程课，入门难度，上手还行。", "recorded_at": "2026-01-05", "validity": "公开演示语料，仅用于示例。", "active": true, "source": {"file": "demo_chat_02.txt", "lines": [11, 12, 13, 14]}},
+    {"id": "preferences-1", "topic_id": "preferences", "title": "饮料偏好", "text": "不喜欢太甜的饮料，只喝无糖乌龙茶。", "recorded_at": "2026-01-05", "validity": "公开演示语料，仅用于示例。", "active": true, "source": {"file": "demo_chat_01.txt", "lines": [11, 12]}},
+    {"id": "preferences-2", "topic_id": "preferences", "title": "周末运动", "text": "周末常去示例山徒步。", "recorded_at": "2026-01-05", "validity": "公开演示语料，仅用于示例。", "active": true, "source": {"file": "demo_chat_01.txt", "lines": [13, 14]}},
+    {"id": "preferences-3", "topic_id": "preferences", "title": "阅读与饮食节制", "text": "最喜欢的书是《示例童话》，对甜食没有抵抗力但为了健康在控制。", "recorded_at": "2026-01-05", "validity": "公开演示语料，仅用于示例。", "active": true, "source": {"file": "demo_chat_01.txt", "lines": [9, 10, 21, 22]}}
+  ]
+}

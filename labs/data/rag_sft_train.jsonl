@@ -1,0 +1,9 @@
+{"prompt": "上下文：所在城市与区。住在示例市示例区。\n问题：请说明所在城市与区。", "response": "住在示例市示例区。", "source_id": "identity-2"}
+{"prompt": "上下文：宠物。养了一只叫豆子的橘猫。\n问题：请说明宠物。", "response": "养了一只叫豆子的橘猫。", "source_id": "relationships-1"}
+{"prompt": "上下文：母亲的昵称。母亲昵称是示例阿姨。\n问题：请说明母亲的昵称。", "response": "母亲昵称是示例阿姨。", "source_id": "relationships-2"}
+{"prompt": "上下文：晨跑习惯。每天早上六点起床跑步。\n问题：请说明晨跑习惯。", "response": "每天早上六点起床跑步。", "source_id": "experiences-2"}
+{"prompt": "上下文：吉他学习。最近在学吉他，卡在扫弦上。\n问题：请说明吉他学习。", "response": "最近在学吉他，卡在扫弦上。", "source_id": "experiences-3"}
+{"prompt": "上下文：选修课时间与地点。下周三下午有示例选修课，在示例楼三层。\n问题：请说明选修课时间与地点。", "response": "下周三下午有示例选修课，在示例楼三层。", "source_id": "courses-1"}
+{"prompt": "上下文：编程课。选了示例编程课，入门难度，上手还行。\n问题：请说明编程课。", "response": "选了示例编程课，入门难度，上手还行。", "source_id": "courses-3"}
+{"prompt": "上下文：饮料偏好。不喜欢太甜的饮料，只喝无糖乌龙茶。\n问题：请说明饮料偏好。", "response": "不喜欢太甜的饮料，只喝无糖乌龙茶。", "source_id": "preferences-1"}
+{"prompt": "上下文：周末运动。周末常去示例山徒步。\n问题：请说明周末运动。", "response": "周末常去示例山徒步。", "source_id": "preferences-2"}

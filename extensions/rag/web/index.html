@@ -1,0 +1,1859 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>本地对话与记忆检索</title>
+<style>
+:root{
+  --paper:#e9ede8;
+  --panel:#fbfcfb;
+  --panel-2:#f2f5f2;
+  --ink:#17211d;
+  --ink-soft:#43544b;
+  --muted:#78877f;
+  --line:#d3dcd6;
+  --teal:#2c6e63;
+  --teal-soft:#e1efeb;
+  --rust:#a24b2a;
+  --rust-soft:#f5e7df;
+  --gold:#8a6a2f;
+  --shadow:0 20px 60px rgba(20,40,32,.14);
+  --sans:"Segoe UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  --serif:"Iowan Old Style","Palatino Linotype","Noto Serif SC","Songti SC",serif;
+  --mono:"Cascadia Mono","Consolas","SFMono-Regular",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:
+    radial-gradient(900px 500px at 92% -8%,rgba(44,110,99,.10),transparent 65%),
+    radial-gradient(700px 420px at -10% 108%,rgba(162,75,42,.06),transparent 60%),
+    var(--paper);
+  color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,a:focus-visible{
+  outline:2px solid var(--teal);outline-offset:2px;
+}
+.hidden{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+.app{display:grid;grid-template-columns:minmax(320px,30%) minmax(0,1fr);height:100dvh;overflow:hidden}
+
+/* ---------- 左侧聊天 ---------- */
+.chat-pane{display:flex;flex-direction:column;min-height:0;min-width:0;border-right:1px solid var(--line);background:rgba(255,255,255,.58);backdrop-filter:blur(2px)}
+.chat-head{padding:20px 20px 14px;border-bottom:1px solid var(--line)}
+.brand-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.brand-row h1{margin:0;font-family:var(--serif);font-weight:600;font-size:25px;letter-spacing:.01em}
+.sub{margin:2px 0 0;color:var(--ink-soft);font-size:12px}
+.dot-indicator{width:9px;height:9px;border-radius:50%;background:var(--muted);margin-top:8px;flex:none;box-shadow:0 0 0 4px rgba(120,135,127,.12)}
+.dot-indicator.ok{background:var(--teal);box-shadow:0 0 0 4px rgba(44,110,99,.14)}
+.dot-indicator.bad{background:var(--rust);box-shadow:0 0 0 4px rgba(162,75,42,.14)}
+.status-line{margin:10px 0 0;font:11px/1.5 var(--mono);color:var(--muted);word-break:break-word}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.control{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);border-radius:5px;padding:5px 8px;font-size:12px;color:var(--ink-soft)}
+.control select{border:0;background:transparent;font-size:12px;max-width:160px;padding:1px 2px}
+.switch input{accent-color:var(--teal);margin:0}
+.mini-button,.nav-button,.link-button{border:1px solid var(--line);background:var(--panel);border-radius:5px;padding:6px 10px;font-size:12px;color:var(--ink-soft)}
+.mini-button:hover:not(:disabled),.nav-button:hover:not(:disabled),.link-button:hover:not(:disabled){border-color:var(--teal);color:var(--teal)}
+.mini-button:disabled,.nav-button:disabled{opacity:.42}
+.link-button{border:0;background:transparent;padding:4px 0;text-decoration:underline;text-underline-offset:3px;color:var(--teal)}
+.note{margin:8px 0 0;color:var(--ink-soft);font-size:11.5px;line-height:1.55}
+.note .warn{color:var(--rust)}
+
+.messages{flex:1;min-height:0;overflow:auto;padding:18px 20px 10px;display:flex;flex-direction:column;gap:16px;scroll-behavior:smooth}
+.msg{display:flex;flex-direction:column;gap:5px;max-width:96%}
+.msg.user{align-self:flex-end;align-items:flex-end}
+.msg.assistant{align-self:flex-start;align-items:flex-start;max-width:100%;width:100%}
+.bubbles{display:flex;flex-direction:column;gap:6px;align-items:flex-start;width:100%}
+.bubble{max-width:100%;padding:9px 12px;border-radius:4px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px}
+.msg.user .bubble{background:var(--ink);color:#f5f8f6;border-bottom-right-radius:1px;max-width:88%}
+.msg.assistant .bubble{background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:1px}
+.msg.assistant .bubble.placeholder{color:var(--muted);font-style:italic}
+.msg.assistant .bubble.error-bubble{border-color:var(--rust);background:var(--rust-soft);color:var(--ink);white-space:pre-line}
+.msg.assistant .bubble.incomplete{border-style:dashed}
+.meta{font:10.5px/1.4 var(--mono);color:var(--muted);letter-spacing:.01em}
+.msg.user.failed .bubble{background:var(--rust);color:#fff}
+.msg.assistant.failed .meta{color:var(--rust)}
+.error-actions{display:flex;gap:8px;align-items:center}
+.retry-button{border:1px solid var(--rust);background:transparent;color:var(--rust);border-radius:4px;padding:4px 9px;font-size:11.5px}
+.retry-button:hover:not(:disabled){background:var(--rust);color:#fff}
+.typing::after{content:"▍";margin-left:2px;animation:blink 1s steps(2,start) infinite}
+.dragging{cursor:grabbing}
+
+.composer{display:flex;gap:8px;padding:12px 20px 6px;border-top:1px solid var(--line);background:rgba(251,252,251,.7)}
+.composer textarea{flex:1;min-height:54px;max-height:150px;resize:vertical;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:9px 11px;font-size:13.5px;line-height:1.5}
+.composer textarea:focus{border-color:var(--teal)}
+.send-button{border:1px solid var(--ink);background:var(--ink);color:#f7faf8;border-radius:6px;min-width:76px;padding:0 14px;font-size:13px;align-self:stretch}
+.send-button:hover:not(:disabled){background:var(--teal);border-color:var(--teal)}
+.send-button:disabled{opacity:.4}
+.composer-hint{display:flex;justify-content:space-between;gap:10px;padding:0 20px 10px;color:var(--muted);font-size:10.5px;font-family:var(--mono)}
+.char-count.over{color:var(--rust)}
+.composer-error{color:var(--rust);font-size:11.5px;padding:0 20px 8px;min-height:0}
+
+/* ---------- 右侧三屏 ---------- */
+.retrieval-pane{display:flex;flex-direction:column;min-width:0;min-height:0;padding:18px 0 0}
+.stage-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:0 3% 10px}
+.stage-status{min-width:0}
+.status-row{display:flex;align-items:center;gap:9px}
+#stage-label{font:600 13px/1.4 var(--mono);letter-spacing:.02em;color:var(--ink)}
+#stage-label[data-kind="running"],#stage-label[data-kind="draining"]{color:var(--teal)}
+#stage-label[data-kind="error"]{color:var(--rust)}
+#stage-label[data-kind="complete"]{color:var(--gold)}
+.stage-detail{margin-top:3px;color:var(--muted);font-size:11.5px;max-width:60ch;overflow-wrap:anywhere}
+.chip{font:10px var(--mono);padding:2px 7px;border-radius:99px;background:var(--teal-soft);color:var(--teal);border:1px solid rgba(44,110,99,.24);white-space:nowrap}
+.chip.locked{background:var(--rust-soft);color:var(--rust);border-color:rgba(162,75,42,.25)}
+.stage-nav{display:flex;align-items:center;gap:8px;flex:none}
+.nav-button{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;padding:0;font-size:16px;line-height:1}
+.dots{display:flex;gap:7px;align-items:center;padding:0 4px}
+.dot{width:9px;height:9px;padding:0;border-radius:50%;border:1px solid var(--muted);background:transparent;opacity:.65}
+.dot.active{background:var(--ink);border-color:var(--ink);opacity:1}
+.dot:disabled{opacity:.28}
+.display-note{padding:0 3% 8px;text-align:right;color:var(--muted);font:10.5px var(--mono)}
+.stage-alert{margin:0 3% 10px;padding:9px 12px;border:1px solid var(--rust);background:var(--rust-soft);color:var(--ink);font-size:12px;border-radius:5px;overflow-wrap:anywhere}
+.stage-alert.warn{border-color:var(--gold);background:#f7f0df}
+.stage-alert.info{border-color:var(--teal);background:var(--teal-soft)}
+
+.stage-viewport{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:pan-y}
+.stage-track{position:absolute;inset:0}
+.stage{
+  position:absolute;top:0;bottom:0;left:14%;width:72%;
+  display:flex;flex-direction:column;overflow:hidden;
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  box-shadow:var(--shadow);
+  transition:transform .3s cubic-bezier(.2,.7,.2,1),filter .3s ease,opacity .3s ease;
+  will-change:transform,filter,opacity;
+}
+.stage.focused{filter:none;opacity:1;z-index:2}
+.stage:not(.focused){filter:blur(2.6px);opacity:.48;z-index:1;pointer-events:none}
+.stage-head-inner{display:flex;align-items:flex-start;gap:12px;padding:18px 22px 12px;border-bottom:1px solid var(--line)}
+.stage-index{font:11px var(--mono);color:var(--muted);padding-top:5px;letter-spacing:.08em}
+.stage-head-inner h2{margin:0;font-family:var(--serif);font-size:20px;font-weight:600;letter-spacing:.01em}
+.stage-head-inner p{margin:2px 0 0;color:var(--muted);font-size:11.5px}
+.stage-body{flex:1;min-height:0;overflow:auto;padding:6px 22px 22px;overscroll-behavior:contain}
+.stage-body::-webkit-scrollbar,.messages::-webkit-scrollbar{width:9px}
+.stage-body::-webkit-scrollbar-thumb,.messages::-webkit-scrollbar-thumb{background:var(--line);border-radius:9px}
+
+.waiting{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;padding:34px 0 26px}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--teal);animation:pulse 1.25s ease-in-out infinite;flex:none}
+.query-line{font:11px/1.55 var(--mono);color:var(--ink-soft);background:var(--panel-2);border:1px dashed var(--line);border-radius:4px;padding:7px 9px;margin:0 0 12px;overflow-wrap:anywhere;white-space:pre-wrap}
+.empty-card{padding:26px 0;color:var(--muted);font-size:13px}
+.empty-card strong{display:block;color:var(--ink-soft);font-weight:600;margin-bottom:4px}
+
+.row{position:relative;border-bottom:1px solid var(--line);padding:11px 0 9px}
+.row:last-child{border-bottom:0}
+.row.entering{animation:fadeUp .3s ease both}
+.topic-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 10px;align-items:start}
+.rank{font:11px var(--mono);color:var(--muted);padding-top:2px}
+.row-title{font-weight:600;font-size:13.5px;overflow-wrap:anywhere}
+.row-id{font:10px var(--mono);color:var(--muted);margin-left:7px;font-weight:400}
+.row-desc{margin-top:2px;color:var(--ink-soft);font-size:11.5px;line-height:1.45;overflow-wrap:anywhere}
+.score-col{text-align:right;min-width:58px}
+.score{font:12px var(--mono);font-variant-numeric:tabular-nums;color:var(--ink)}
+.selected-badge{display:inline-block;margin-top:2px;font:9.5px var(--mono);color:var(--rust);border:1px solid rgba(162,75,42,.35);background:var(--rust-soft);border-radius:3px;padding:0 5px}
+.score-bar{grid-column:2/4;height:3px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:4px}
+.score-bar span{display:block;height:100%;background:var(--teal);border-radius:2px;transition:width .45s cubic-bezier(.2,.7,.2,1)}
+.topic-row.selected .score-bar span{background:var(--rust)}
+.topic-row.selected .row-title{color:var(--rust)}
+
+.item-row{padding:0;border-bottom:1px solid var(--line)}
+.item-row:last-child{border-bottom:0}
+.item-row.selected{border-left:3px solid var(--rust);padding-left:9px;background:linear-gradient(90deg,rgba(162,75,42,.045),transparent 55%)}
+.item-row summary{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:3px 10px;align-items:start;padding:10px 0 8px;list-style:none;cursor:pointer}
+.item-row summary::-webkit-details-marker{display:none}
+.item-main{min-width:0}
+.item-meta{font:10px/1.5 var(--mono);color:var(--muted);overflow-wrap:anywhere}
+.item-detail{padding:0 0 11px 44px;color:var(--ink-soft);font-size:11.5px}
+.item-detail p{margin:4px 0}
+.item-text{color:var(--ink-soft)}
+.item-validity{color:var(--muted)}
+.item-decision{font:10.5px var(--mono)}
+.item-decision.selected{color:var(--rust)}
+.item-decision.rejected{color:var(--muted)}
+.item-decision.budget{color:var(--gold)}
+.item-row .score-bar{grid-column:2/4}
+.item-row.selected .score-bar span{background:var(--rust)}
+
+.result-block{margin:0 0 18px}
+.result-block h3{margin:0 0 7px;font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.memory-card{border-left:3px solid var(--rust);background:var(--rust-soft);border-radius:0 5px 5px 0;padding:9px 11px;margin-bottom:8px}
+.memory-card .memory-title{font-weight:600;font-size:13px}
+.memory-card .memory-meta{font:10px/1.5 var(--mono);color:var(--ink-soft);margin-top:2px}
+.memory-card .memory-text{margin:5px 0 0;font-size:12px;color:var(--ink-soft)}
+.context-box{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel-2);border:1px solid var(--line);border-radius:5px;padding:10px 11px;font:11.5px/1.65 var(--mono);max-height:200px;overflow:auto;color:var(--ink-soft)}
+.timings{display:flex;flex-wrap:wrap;gap:6px 16px;font:11px var(--mono);color:var(--ink-soft)}
+.timings b{color:var(--ink);font-weight:600}
+.result-meta{font:10.5px/1.6 var(--mono);color:var(--muted);overflow-wrap:anywhere}
+.result-note{margin-top:6px;font-size:11.5px;color:var(--rust)}
+.reply-bubbles{display:flex;flex-direction:column;gap:7px}
+.reply-bubbles .bubble{background:var(--panel-2);border:1px solid var(--line);border-radius:5px;font-size:13px}
+.reply-bubbles .bubble.typing::after{content:"▍";animation:blink 1s steps(2,start) infinite}
+.reply-bubbles .bubble.incomplete{border-style:dashed;border-color:var(--rust)}
+.reply-placeholder{color:var(--muted);font-size:12.5px;font-style:italic}
+
+@keyframes pulse{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1.12)}}
+@keyframes blink{50%{opacity:0}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+@media (max-width:900px){
+  .app{grid-template-columns:1fr;grid-template-rows:44dvh 56dvh}
+  .chat-pane{border-right:0;border-bottom:1px solid var(--line)}
+  .chat-head{padding:12px 14px 10px}
+  .brand-row h1{font-size:21px}
+  .sub{display:none}
+  .messages{padding:12px 14px 8px}
+  .composer{padding:9px 14px 4px}
+  .composer-hint{padding:0 14px 7px}
+  .retrieval-pane{padding-top:9px}
+  .stage-head{padding:0 4% 7px}
+  .display-note{padding:0 4% 6px}
+  .stage{left:9%;width:82%}
+  .stage-head-inner{padding:12px 16px 9px}
+  .stage-body{padding:4px 16px 16px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="chat-pane" aria-label="聊天">
+    <header class="chat-head">
+      <div class="brand-row">
+        <div>
+          <h1>本地对话</h1>
+          <p class="sub">检索过程在右侧逐步展开</p>
+        </div>
+        <span id="conn-dot" class="dot-indicator" aria-hidden="true"></span>
+      </div>
+      <p id="status-summary" class="status-line" role="status">正在检查本地能力…</p>
+      <div class="controls">
+        <label class="control">模型
+          <select id="model-select" aria-label="聊天模型">
+            <option value="base">原始模型</option>
+          </select>
+        </label>
+        <label class="control switch"><input id="rag-toggle" type="checkbox"> RAG 检索</label>
+        <button id="new-chat" class="mini-button" type="button">新对话</button>
+      </div>
+      <p id="capability-note" class="note"></p>
+      <button id="refresh-status" class="link-button" type="button">重新检查</button>
+    </header>
+
+    <div id="messages" class="messages" aria-live="polite" aria-relevant="additions text"></div>
+
+    <div class="composer">
+      <textarea id="message-input" rows="2" placeholder="输入消息…" aria-label="消息"></textarea>
+      <button id="send-button" class="send-button" type="button">发送</button>
+    </div>
+    <div class="composer-hint">
+      <span>Enter 发送 · Shift+Enter 换行 · 1000 码点以内</span>
+      <span id="char-count" class="char-count">0/1000</span>
+    </div>
+    <div id="composer-error" class="composer-error" role="alert"></div>
+  </aside>
+
+  <main class="retrieval-pane" aria-label="检索展示">
+    <div class="stage-head">
+      <div class="stage-status">
+        <div class="status-row">
+          <span id="stage-label" data-kind="idle">等待发送</span>
+          <span id="lock-chip" class="chip locked hidden">已锁定</span>
+        </div>
+        <div id="stage-detail" class="stage-detail">输入消息后开始检索与生成</div>
+      </div>
+      <div class="stage-nav">
+        <button id="prev-stage" class="nav-button" type="button" aria-label="上一屏" title="上一屏">←</button>
+        <div class="dots" id="dots" role="group" aria-label="三屏导航">
+          <button class="dot" type="button" data-stage="0" aria-label="主题屏" title="主题"></button>
+          <button class="dot" type="button" data-stage="1" aria-label="候选屏" title="候选"></button>
+          <button class="dot" type="button" data-stage="2" aria-label="结果屏" title="结果"></button>
+        </div>
+        <button id="next-stage" class="nav-button" type="button" aria-label="下一屏" title="下一屏">→</button>
+      </div>
+    </div>
+    <div id="display-note" class="display-note">最短展示 1000ms · 动画不计入后端真实耗时</div>
+    <div id="stage-alert" class="stage-alert hidden" role="alert"></div>
+
+    <div id="stage-viewport" class="stage-viewport">
+      <div id="stage-track" class="stage-track">
+        <section class="stage focused" data-stage="0" id="stage-topics" aria-label="主题">
+          <header class="stage-head-inner">
+            <span class="stage-index">01</span>
+            <div>
+              <h2>主题</h2>
+              <p>5 类主题按余弦相似度排序，取前 2 类</p>
+            </div>
+          </header>
+          <div class="stage-body" id="topic-list"></div>
+        </section>
+        <section class="stage" data-stage="1" id="stage-items" aria-label="候选" aria-hidden="true">
+          <header class="stage-head-inner">
+            <span class="stage-index">02</span>
+            <div>
+              <h2>候选</h2>
+              <p>仅检索选中的两类，统一排名后最多采用 3 条</p>
+            </div>
+          </header>
+          <div class="stage-body" id="item-list"></div>
+        </section>
+        <section class="stage" data-stage="2" id="stage-result" aria-label="结果" aria-hidden="true">
+          <header class="stage-head-inner">
+            <span class="stage-index">03</span>
+            <div>
+              <h2>结果</h2>
+              <p>实际传入模型的记忆与最终回复</p>
+            </div>
+          </header>
+          <div class="stage-body" id="result-list"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<noscript><p style="padding:20px">需要启用 JavaScript 才能使用本页面。</p></noscript>
+
+<script src="capabilities.js"></script>
+<script src="protocol.js"></script>
+<script src="segmentation.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const { capSegments, visibleSegments } = window.Segmentation;
+  const STAGE_OFFSET = 78;
+  const SORT_MS = 450;
+  const TRANSITION_MS = 300;
+  const MAX_MESSAGE_CODEPOINTS = 1000;
+  const MAX_HISTORY_ITEMS = 40;
+  const KNOWN_EVENTS = new Set([
+    'request.started','retrieval.started','topics.ranked','items.ranked',
+    'memory.selected','retrieval.skipped','response.started','response.delta',
+    'response.completed','request.completed','request.error'
+  ]);
+  const STAGE_NAMES = ['主题','候选','结果'];
+
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const refs = {
+    connDot: $('#conn-dot'),
+    statusSummary: $('#status-summary'),
+    modelSelect: $('#model-select'),
+    ragToggle: $('#rag-toggle'),
+    newChat: $('#new-chat'),
+    capabilityNote: $('#capability-note'),
+    refreshStatus: $('#refresh-status'),
+    messages: $('#messages'),
+    input: $('#message-input'),
+    sendButton: $('#send-button'),
+    charCount: $('#char-count'),
+    composerError: $('#composer-error'),
+    stageLabel: $('#stage-label'),
+    stageDetail: $('#stage-detail'),
+    lockChip: $('#lock-chip'),
+    prevStage: $('#prev-stage'),
+    nextStage: $('#next-stage'),
+    dots: [...document.querySelectorAll('#dots .dot')],
+    displayNote: $('#display-note'),
+    stageAlert: $('#stage-alert'),
+    viewport: $('#stage-viewport'),
+    track: $('#stage-track'),
+    stages: [...document.querySelectorAll('.stage')],
+    topicList: $('#topic-list'),
+    itemList: $('#item-list'),
+    resultList: $('#result-list')
+  };
+
+  const state = {
+    status: null,
+    statusError: null,
+    model: 'base',
+    ragEnabled: false,
+    ragInitialized: false,
+    mode: 'idle',
+    focus: 0,
+    availableScreens: 0,
+    history: [],
+    currentRun: null,
+    lastFailed: null,
+    wheelAt: 0
+  };
+
+  // ------------------------------------------------------------ 基础工具
+
+  function ce(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined && text !== null) el.textContent = String(text);
+    return el;
+  }
+  function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, Math.max(0, ms)));
+  }
+  function reducedMotion() {
+    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  function stageMinMs() {
+    const value = state.status && state.status.settings && state.status.settings.stage_min_ms;
+    return Number.isFinite(value) ? value : 1000;
+  }
+  function isLocked() {
+    return state.mode === 'running' || state.mode === 'draining';
+  }
+  function canNavigate() {
+    return (state.mode === 'complete' || state.mode === 'error' || state.mode === 'idle')
+      && state.availableScreens > 0;
+  }
+  function uuid() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+      return window.crypto.randomUUID();
+    }
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch => {
+      const rand = Math.random() * 16 | 0;
+      const value = ch === 'x' ? rand : ((rand & 0x3) | 0x8);
+      return value.toString(16);
+    });
+  }
+  function formatScore(score) {
+    const value = Number(score);
+    return Number.isFinite(value) ? value.toFixed(3) : '—';
+  }
+  function barWidth(score) {
+    const value = Number(score);
+    if (!Number.isFinite(value)) return 0;
+    return Math.max(0, Math.min(1, value)) * 100;
+  }
+  function formatDate(date) {
+    return typeof date === 'string' && date ? date : '时间未知';
+  }
+  function formatLines(lines) {
+    if (!Array.isArray(lines) || !lines.length) return '—';
+    const sorted = [...new Set(lines)].filter(n => Number.isInteger(n)).sort((a, b) => a - b);
+    if (!sorted.length) return '—';
+    const ranges = [];
+    let start = sorted[0];
+    let prev = sorted[0];
+    for (let i = 1; i < sorted.length; i += 1) {
+      const n = sorted[i];
+      if (n === prev + 1) { prev = n; continue; }
+      ranges.push([start, prev]);
+      start = n; prev = n;
+    }
+    ranges.push([start, prev]);
+    return ranges.map(([a, b]) => a === b ? String(a) : `${a}–${b}`).join(',');
+  }
+  function sourceLabel(source) {
+    if (!source || typeof source.file !== 'string') return '来源未知';
+    return `${source.file}:${formatLines(source.lines)}`;
+  }
+  function shortHash(value) {
+    if (typeof value !== 'string' || !value) return '—';
+    const raw = value.startsWith('sha256:') ? value.slice(7) : value;
+    return raw.slice(0, 12);
+  }
+  function modelLabel(model) {
+    const options = state.status && Array.isArray(state.status.model_options)
+      ? state.status.model_options
+      : [];
+    const found = options.find(option => option.id === model);
+    if (found) return found.short_label || found.label || model;
+    if (model === 'lora') return 'LoRA';
+    if (model === 'base') return '原始模型';
+    return model;
+  }
+  function stageLabel(stage) {
+    const labels = {
+      connection: '连接', admission: '请求受理', query_embedding: '查询向量',
+      topics: '主题排序', items: '候选排序', prompt: '提示词预算',
+      generation: '生成', internal: '内部', stream: '事件流'
+    };
+    return labels[stage] || stage || '未知阶段';
+  }
+  function reasonLabel(reason) {
+    const labels = {
+      below_threshold: '低于相似度门槛',
+      context_budget: '超出上下文预算',
+      top_k_limit: '超出前三条上限'
+    };
+    return labels[reason] || reason || '未选中';
+  }
+  // ------------------------------------------------------------ 状态与控件
+
+  function setStageStatus(kind, label, detail) {
+    refs.stageLabel.dataset.kind = kind;
+    refs.stageLabel.textContent = label;
+    refs.stageDetail.textContent = detail || '';
+  }
+  function showAlert(message, kind = 'error') {
+    refs.stageAlert.className = `stage-alert ${kind === 'error' ? '' : kind}`.trim();
+    refs.stageAlert.textContent = message;
+    refs.stageAlert.classList.remove('hidden');
+  }
+  function hideAlert() {
+    refs.stageAlert.classList.add('hidden');
+    refs.stageAlert.textContent = '';
+  }
+  function setComposerError(message) {
+    refs.composerError.textContent = message || '';
+  }
+  function updateCharCount() {
+    const count = Array.from(refs.input.value).length;
+    refs.charCount.textContent = `${count}/${MAX_MESSAGE_CODEPOINTS}`;
+    refs.charCount.classList.toggle('over', count > MAX_MESSAGE_CODEPOINTS);
+  }
+  function hasUsableModel() {
+    const s = state.status;
+    return !!(s && s.models && s.models[state.model] && s.models[state.model].available);
+  }
+  function ragUsable() {
+    return !!(state.status && state.status.index && state.status.index.ready);
+  }
+  // 后端预热中时第一条消息会慢；判定逻辑在 capabilities.js，有 Node 用例守着。
+  function warmReady() {
+    return Capabilities.warmReadyFromStatus(state.status);
+  }
+  function ragActive() {
+    // 实际生效的检索开关：用户意图 + 真实能力，二者都满足才检索（策略在 web/capabilities.js）。
+    return Capabilities.ragState({
+      locked: false,
+      intent: state.ragEnabled,
+      indexReady: ragUsable(),
+    }).active;
+  }
+  function updateControls() {
+    const locked = isLocked();
+    const textOk = refs.input.value.trim().length > 0;
+    const countOk = Array.from(refs.input.value).length <= MAX_MESSAGE_CODEPOINTS;
+    const rag = Capabilities.ragState({
+      locked,
+      intent: state.ragEnabled,
+      indexReady: ragUsable(),
+      statusReady: !!state.status,
+    });
+    const blocked = Capabilities.sendBlockedReason({
+      locked,
+      modelOk: hasUsableModel(),
+      intent: state.ragEnabled,
+      indexReady: ragUsable(),
+      textOk,
+      countOk,
+    });
+    refs.modelSelect.disabled = locked || !state.status;
+    refs.ragToggle.checked = rag.checked;
+    refs.ragToggle.disabled = rag.disabled;
+    refs.newChat.disabled = locked;
+    refs.refreshStatus.disabled = locked;
+    refs.sendButton.disabled = blocked !== null;
+    refs.sendButton.textContent = locked
+      ? (state.mode === 'running' ? '生成中…' : '播放中…')
+      : '发送';
+    refs.lockChip.classList.toggle('hidden', !locked);
+    if (locked) {
+      refs.lockChip.textContent = state.mode === 'running' ? '计算中 · 已锁定' : '播放中 · 已锁定';
+    }
+    refs.viewport.classList.toggle('locked', locked);
+    updateNav();
+  }
+  function updateNav() {
+    const available = canNavigate();
+    const max = state.availableScreens;
+    refs.prevStage.disabled = !available || state.focus <= 0;
+    refs.nextStage.disabled = !available || state.focus >= max;
+    refs.dots.forEach((dot, index) => {
+      dot.disabled = !available || index > max;
+      dot.classList.toggle('active', index === state.focus);
+      dot.setAttribute('aria-current', index === state.focus ? 'step' : 'false');
+    });
+  }
+  function setFocus(index, options = {}) {
+    const animate = options.animate !== false;
+    const target = Math.max(0, Math.min(2, index));
+    state.focus = target;
+    refs.stages.forEach((stage, i) => {
+      const focused = i === target;
+      stage.classList.toggle('focused', focused);
+      stage.setAttribute('aria-hidden', String(!focused));
+      try { stage.inert = !focused; } catch (_) {}
+      if (!animate) stage.style.transition = 'none';
+      stage.style.transform = `translateX(${(i - target) * STAGE_OFFSET}%)`;
+    });
+    refs.track.dataset.focus = String(target);
+    updateNav();
+    if (!animate) {
+      requestAnimationFrame(() => {
+        refs.stages.forEach(stage => { stage.style.transition = ''; });
+      });
+    }
+  }
+  function go(delta) {
+    if (!canNavigate()) return;
+    const target = Math.max(0, Math.min(state.availableScreens, state.focus + delta));
+    if (target === state.focus) return;
+    const run = state.currentRun;
+    if (run) {
+      if (target === 0 && !run.topicsRendered && Array.isArray(run.data.topics)) {
+        renderTopics(run, { animate: false }).catch(() => {});
+      }
+      if (target === 1 && !run.itemsRendered && Array.isArray(run.data.items)) {
+        renderItems(run, { animate: false }).catch(() => {});
+      }
+      if (target === 2) renderResult(run, { final: !!run.data.completed });
+    }
+    setFocus(target);
+  }
+
+  // ------------------------------------------------------------ 状态接口
+
+  function renderStatus() {
+    const s = state.status;
+    if (!s) {
+      refs.connDot.className = 'dot-indicator bad';
+      refs.statusSummary.textContent = `后端不可用：${state.statusError || '无法读取 /api/status'}`;
+      refs.capabilityNote.textContent = '检查后端的 app.py 是否已启动；页面不会自动拉起服务。';
+      refs.modelSelect.replaceChildren(ce('option', null, '模型不可用'));
+      refs.ragToggle.checked = false;
+      refs.ragToggle.disabled = true;
+      updateControls();
+      return;
+    }
+    const embedding = s.models && s.models.embedding ? s.models.embedding : { name: null, available: false, digest: null };
+    const index = s.index || { ready: false, reason: '索引状态缺失', item_count: 0, topic_count: 0, version: null };
+    const fallbackOptions = [
+      { id: 'base', label: '原始模型', short_label: '原始模型', name: null, available: false, digest: null, experimental: false },
+      { id: 'lora', label: 'LoRA · 旧 130 步', short_label: 'LoRA 旧版', name: null, available: false, digest: null, experimental: false }
+    ];
+    const modelOptions = Array.isArray(s.model_options) && s.model_options.length
+      ? s.model_options
+      : fallbackOptions;
+    const modelById = new Map(modelOptions.map(option => [option.id, option]));
+
+    if (!state.ragInitialized) {
+      state.ragInitialized = true;
+      state.ragEnabled = !!index.ready;
+    }
+    let modelChanged = false;
+    const currentOption = modelById.get(state.model);
+    if (!currentOption || !currentOption.available) {
+      const fallback = modelOptions.find(option => option.available);
+      if (fallback && fallback.id !== state.model) {
+        state.model = fallback.id;
+        modelChanged = true;
+      }
+    }
+    if (modelChanged && !isLocked()) {
+      clearConversation('可用模型已变化，开始新对话');
+    }
+
+    refs.modelSelect.replaceChildren();
+    for (const option of modelOptions) {
+      const text = option.available ? option.label : `${option.label} · 未导入`;
+      const item = ce('option', null, text);
+      item.value = option.id;
+      item.title = option.name || '';
+      item.disabled = !option.available;
+      refs.modelSelect.append(item);
+    }
+    refs.modelSelect.value = state.model;
+
+    // 勾选框与禁用状态由 updateControls 统一按 ragState 策略决定，这里不单独覆写。
+
+    const selected = modelById.get(state.model);
+    const parts = [s.ollama_ready ? 'Ollama 已连接' : 'Ollama 不可达'];
+    parts.push(index.ready ? `索引 ${index.item_count} 条` : 'RAG 不可用');
+    parts.push(selected ? `${selected.short_label} ${selected.name}` : '模型不可用');
+    if (typeof s.version === 'string' && s.version) parts.push('v' + s.version);
+    refs.statusSummary.textContent = parts.join(' · ');
+    refs.connDot.className = `dot-indicator ${s.ollama_ready ? 'ok' : 'bad'}`;
+
+    const base = modelById.get('base');
+    const lora = modelById.get('lora');
+    const experiments = modelOptions.filter(option => option.experimental);
+    const notes = [];
+    if (!s.ollama_ready) {
+      notes.push('Ollama 不可达，先启动本地服务；页面不会自动拉起或下载模型。');
+    } else {
+      if (base && !base.available) notes.push(`基础模型 ${base.name || '（未配置）'} 不可用。`);
+      if (lora && lora.available) notes.push(`旧 LoRA 可用：${lora.name}。`);
+      else if (lora) notes.push('旧 LoRA 未导入；不会回落到原始模型冒充 LoRA。');
+      if (experiments.length) {
+        const ready = experiments.filter(option => option.available).length;
+        notes.push(`实验模型 ${ready}/${experiments.length} 可用；均未过风格门槛，只用于对照。`);
+      }
+      if (selected && selected.experimental) {
+        notes.push(`当前选择 ${selected.label}：未过门，不代表已验收。`);
+      }
+      if (index.ready) {
+        notes.push(`RAG 就绪：${index.topic_count} 类 / ${index.item_count} 条，索引 ${shortHash(index.version)}。`);
+      } else {
+        notes.push(`RAG 不可用：${index.reason || '索引未就绪'}`);
+      }
+      if (!embedding.available) notes.push(`Embedding ${embedding.name || '（未配置）'} 不可用。`);
+    }
+    refs.capabilityNote.textContent = notes.join(' ');
+    refs.displayNote.textContent = `最短展示 ${stageMinMs()}ms · 动画不计入后端真实耗时`;
+    updateControls();
+  }
+
+  async function loadStatus() {
+    refs.statusSummary.textContent = '正在检查本地能力…';
+    try {
+      const response = await fetch('/api/status', { cache: 'no-store' });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      if (!data || typeof data !== 'object') throw new Error('状态响应不是对象');
+      state.status = data;
+      state.statusError = null;
+    } catch (error) {
+      state.status = null;
+      const detail = error && error.message ? error.message : String(error);
+      state.statusError = detail === 'Failed to fetch' ? '无法连接 /api/status' : detail;
+    }
+    renderStatus();
+  }
+
+  // ------------------------------------------------------------ 渲染：三屏
+
+  function waitingBlock(text) {
+    const wrap = ce('div', 'waiting');
+    wrap.append(ce('span', 'pulse'), ce('span', null, text));
+    return wrap;
+  }
+  function emptyCard(title, body) {
+    const card = ce('div', 'empty-card');
+    card.append(ce('strong', null, title), ce('span', null, body || ''));
+    return card;
+  }
+  function renderRoundReset(run) {
+    state.availableScreens = 0;
+    hideAlert();
+    const waitingText = !run
+      ? '等待发送消息…'
+      : (!run.rag ? 'RAG 已关闭，本轮未检索；等待模型回复。' : '等待真实主题分数…');
+    refs.topicList.replaceChildren(waitingBlock(waitingText));
+    refs.itemList.replaceChildren(emptyCard('尚未检索', run && !run.rag ? 'RAG 已关闭，本轮未检索。' : '等待主题排序完成。'));
+    refs.resultList.replaceChildren(emptyCard('尚未生成', '等待模型开始回复。'));
+    setFocus(0, { animate: false });
+    updateNav();
+  }
+  function topicRow(topic) {
+    const row = ce('div', 'row topic-row');
+    row.dataset.id = String(topic.id);
+    row.dataset.rank = String(topic.rank);
+    row.classList.toggle('selected', !!topic.selected);
+    const rank = ce('div', 'rank', String(topic.rank).padStart(2, '0'));
+    const main = ce('div');
+    const title = ce('div', 'row-title');
+    title.append(document.createTextNode(topic.title || topic.id));
+    title.append(ce('span', 'row-id', String(topic.id)));
+    main.append(title);
+    if (topic.description) main.append(ce('div', 'row-desc', topic.description));
+    const scoreCol = ce('div', 'score-col');
+    scoreCol.append(ce('div', 'score', formatScore(topic.score)));
+    if (topic.selected) scoreCol.append(ce('div', 'selected-badge', '已选'));
+    const bar = ce('div', 'score-bar');
+    const fill = ce('span');
+    fill.style.width = `${barWidth(topic.score).toFixed(1)}%`;
+    bar.append(fill);
+    row.append(rank, main, scoreCol, bar);
+    return row;
+  }
+  function reorder(container, orderedIds, rowsById) {
+    orderedIds.forEach(id => {
+      const row = rowsById.get(id);
+      if (row) container.append(row);
+    });
+  }
+  async function animateReorder(container, orderedIds, rowsById) {
+    if (reducedMotion()) {
+      reorder(container, orderedIds, rowsById);
+      return;
+    }
+    const first = new Map();
+    [...container.children].forEach(row => {
+      if (row.dataset && row.dataset.id) first.set(row.dataset.id, row.getBoundingClientRect());
+    });
+    reorder(container, orderedIds, rowsById);
+    const moved = [];
+    orderedIds.forEach(id => {
+      const row = rowsById.get(id);
+      if (!row) return;
+      const before = first.get(id);
+      const after = row.getBoundingClientRect();
+      if (!before) return;
+      const dx = before.left - after.left;
+      const dy = before.top - after.top;
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+      row.style.transition = 'none';
+      row.style.transform = `translate(${dx}px, ${dy}px)`;
+      moved.push(row);
+    });
+    if (!moved.length) return;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    moved.forEach(row => {
+      row.style.transition = 'transform .45s cubic-bezier(.2,.7,.2,1)';
+      row.style.transform = '';
+    });
+    await sleep(SORT_MS);
+    moved.forEach(row => { row.style.transition = ''; });
+  }
+  async function renderTopics(run, options = {}) {
+    if (state.currentRun !== run) return;
+    const animate = options.animate !== false;
+    if (run.data.skipped) { renderSkipped(run); return; }
+    const topics = Array.isArray(run.data.topics) ? run.data.topics : null;
+    if (!topics || !topics.length) {
+      refs.topicList.replaceChildren(emptyCard('没有主题结果', run.error ? '本次请求未取得主题数据。' : '等待后端返回。'));
+      return;
+    }
+    const rows = new Map();
+    const neutral = [...topics].sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    refs.topicList.replaceChildren();
+    neutral.forEach(topic => {
+      const row = topicRow(topic);
+      rows.set(String(topic.id), row);
+      refs.topicList.append(row);
+    });
+    const ranked = [...topics].sort((a, b) => Number(a.rank) - Number(b.rank));
+    if (animate) {
+      await animateReorder(refs.topicList, ranked.map(t => String(t.id)), rows);
+    } else {
+      reorder(refs.topicList, ranked.map(t => String(t.id)), rows);
+    }
+    if (state.currentRun !== run) return;
+    topics.forEach(topic => {
+      const row = rows.get(String(topic.id));
+      if (row) row.classList.toggle('selected', !!topic.selected);
+    });
+    run.topicsRendered = true;
+    const selected = topics.filter(t => t.selected).map(t => t.title || t.id);
+    if (selected.length && state.mode === 'running') {
+      setStageStatus('running', '主题已排序', `已选：${selected.join('、')}`);
+    }
+  }
+  function itemRow(item) {
+    const row = ce('details', 'item-row');
+    row.dataset.id = String(item.id);
+    row.dataset.rank = String(item.rank);
+    const summary = ce('summary');
+    const rank = ce('div', 'rank', String(item.rank).padStart(2, '0'));
+    const main = ce('div', 'item-main');
+    main.append(ce('div', 'row-title', item.title || item.id));
+    main.append(ce('div', 'item-meta', `${item.topic_id} · ${formatDate(item.recorded_at)} · ${sourceLabel(item.source)}`));
+    const scoreCol = ce('div', 'score-col');
+    scoreCol.append(ce('div', 'score', formatScore(item.score)));
+    const bar = ce('div', 'score-bar');
+    const fill = ce('span');
+    fill.style.width = `${barWidth(item.score).toFixed(1)}%`;
+    bar.append(fill);
+    summary.append(rank, main, scoreCol, bar);
+    const detail = ce('div', 'item-detail');
+    detail.append(ce('p', 'item-text', item.text || ''));
+    detail.append(ce('p', 'item-validity', `适用范围：${item.validity || '未注明'}`));
+    const decision = ce('p', 'item-decision', '等待采用决策');
+    detail.append(decision);
+    row.append(summary, detail);
+    row._decisionEl = decision;
+    return row;
+  }
+  async function renderItems(run, options = {}) {
+    if (state.currentRun !== run) return;
+    const animate = options.animate !== false;
+    if (run.data.skipped) { renderSkipped(run); return; }
+    const items = Array.isArray(run.data.items) ? run.data.items : null;
+    if (!items || !items.length) {
+      refs.itemList.replaceChildren(emptyCard('没有候选条目', '选中的两类下没有 active 条目，或本轮尚未检索。'));
+      run.itemsRendered = true;
+      return;
+    }
+    const rows = new Map();
+    const neutral = [...items].sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    refs.itemList.replaceChildren();
+    neutral.forEach(item => {
+      const row = itemRow(item);
+      rows.set(String(item.id), row);
+      refs.itemList.append(row);
+    });
+    const ranked = [...items].sort((a, b) => Number(a.rank) - Number(b.rank));
+    if (animate) {
+      await animateReorder(refs.itemList, ranked.map(i => String(i.id)), rows);
+    } else {
+      reorder(refs.itemList, ranked.map(i => String(i.id)), rows);
+    }
+    if (state.currentRun !== run) return;
+    run.itemRows = rows;
+    run.itemsRendered = true;
+    applyItemSelection(run);
+  }
+  function applyItemSelection(run) {
+    if (state.currentRun !== run) return;
+    const memory = run.data.memory;
+    if (!memory || !run.itemRows) return;
+    const decisions = new Map((memory.decisions || []).map(d => [String(d.id), d]));
+    const selected = new Set((memory.selected_ids || []).map(String));
+    run.itemRows.forEach((row, id) => {
+      const decision = decisions.get(id);
+      const isSelected = selected.has(id);
+      row.classList.toggle('selected', isSelected);
+      const el = row._decisionEl;
+      if (!el) return;
+      if (isSelected) {
+        el.textContent = '已采用';
+        el.className = 'item-decision selected';
+      } else if (decision) {
+        el.textContent = `未采用：${reasonLabel(decision.reason)}`;
+        el.className = `item-decision rejected${decision.reason === 'context_budget' ? ' budget' : ''}`;
+      } else {
+        el.textContent = '未采用';
+        el.className = 'item-decision rejected';
+      }
+    });
+    if (memory.selected_ids && state.mode === 'running' && state.focus === 1) {
+      const detail = `真实候选 ${run.data.items ? run.data.items.length : 0} 条 · 采用 ${memory.selected_ids.length} 条 · 检索 ${memory.retrieval_ms}ms`;
+      setStageStatus('running', '候选已排序', detail);
+    }
+  }
+  function renderSkipped(run) {
+    if (state.currentRun !== run) return;
+    refs.topicList.replaceChildren(emptyCard('本轮未检索', 'RAG 已关闭；没有发送 Embedding 请求，也没有沿用上一轮记忆。'));
+    refs.itemList.replaceChildren(emptyCard('本轮未检索', 'RAG 已关闭。'));
+    run.topicsRendered = true;
+    run.itemsRendered = true;
+    run.data.skipped = true;
+  }
+
+  function ensureResultSkeleton(run) {
+    if (run.resultBuilt) return;
+    refs.resultList.replaceChildren();
+    const memoryBlock = ce('div', 'result-block');
+    memoryBlock.append(ce('h3', null, '采用记忆'));
+    const memoryBody = ce('div');
+    memoryBlock.append(memoryBody);
+    const contextBlock = ce('div', 'result-block');
+    contextBlock.append(ce('h3', null, '实际 context'));
+    const contextBody = ce('pre', 'context-box');
+    contextBlock.append(contextBody);
+    const timingsBlock = ce('div', 'result-block');
+    timingsBlock.append(ce('h3', null, '真实耗时'));
+    const timings = ce('div', 'timings');
+    timingsBlock.append(timings);
+    const replyBlock = ce('div', 'result-block');
+    replyBlock.append(ce('h3', null, '回复'));
+    const reply = ce('div', 'reply-bubbles');
+    replyBlock.append(reply);
+    const metaBlock = ce('div', 'result-block');
+    const meta = ce('div', 'result-meta');
+    metaBlock.append(meta);
+    refs.resultList.append(memoryBlock, contextBlock, timingsBlock, replyBlock, metaBlock);
+    run.resultBuilt = true;
+    run.resultRefs = { memoryBody, contextBlock, contextBody, timings, reply, meta };
+  }
+  function renderResult(run, options = {}) {
+    if (!run || state.currentRun !== run) return;
+    ensureResultSkeleton(run);
+    const { memoryBody, contextBlock, contextBody, timings, reply, meta } = run.resultRefs;
+    const data = run.data;
+    memoryBody.replaceChildren();
+    contextBlock.classList.toggle('hidden', false);
+    if (data.skipped) {
+      memoryBody.append(emptyCard('本轮未检索', 'RAG 已关闭，没有记忆被注入。'));
+      contextBlock.classList.add('hidden');
+    } else if (!data.memory) {
+      memoryBody.append(emptyCard('等待采用决策', '候选排序完成后才会高亮采用条目。'));
+      contextBlock.classList.add('hidden');
+    } else {
+      const memory = data.memory;
+      const selected = new Set((memory.selected_ids || []).map(String));
+      const items = Array.isArray(data.items) ? data.items : [];
+      if (!selected.size) {
+        memoryBody.append(emptyCard('未采用记忆', '所有候选都低于门槛、超出预算或超过条数上限。'));
+      } else {
+        items.filter(item => selected.has(String(item.id))).forEach(item => {
+          const card = ce('div', 'memory-card');
+          card.append(ce('div', 'memory-title', item.title || item.id));
+          card.append(ce('div', 'memory-meta', `${formatDate(item.recorded_at)} · ${sourceLabel(item.source)} · 相似度 ${formatScore(item.score)}`));
+          card.append(ce('div', 'memory-text', item.text || ''));
+          memoryBody.append(card);
+        });
+      }
+      if (typeof memory.context === 'string' && memory.context) {
+        contextBody.textContent = memory.context;
+      } else {
+        contextBody.textContent = '（空字符串）';
+      }
+    }
+    const retrieval = data.memory ? data.memory.retrieval_ms : null;
+    const generation = data.completed ? data.completed.generation_ms : null;
+    const total = data.requestCompleted
+      ? data.requestCompleted.total_ms
+      : (data.errorTimings ? data.errorTimings.total_ms : null);
+    timings.replaceChildren();
+    const timingPairs = [
+      ['检索', retrieval], ['生成', generation], ['总计', total]
+    ];
+    timingPairs.forEach(([label, value]) => {
+      const span = ce('span');
+      span.append(document.createTextNode(`${label} `));
+      span.append(ce('b', null, value === null || value === undefined ? '—' : `${value}ms`));
+      timings.append(span);
+    });
+    timings.append(ce('span', null, '后端单调时钟，不含展示动画'));
+
+    reply.replaceChildren();
+    let segments = [];
+    let incomplete = false;
+    if (data.completed && (options.final || run.playbackDone || state.mode === 'complete')) {
+      segments = data.completed.segments || [];
+    } else if (data.responseStarted) {
+      segments = visibleSegments(data.streamText || '');
+    }
+    if (run.errorHandled || run.error) incomplete = true;
+    if (!segments.length) {
+      // 失败时既不会再来 token，也不能假装还在生成。
+      const emptyText = (run.errorHandled || run.error)
+        ? '本轮没有产出回复'
+        : (data.responseStarted ? '正在生成…' : '等待模型回复…');
+      const placeholder = ce('div', 'reply-placeholder', emptyText);
+      reply.append(placeholder);
+    } else {
+      segments.forEach((segment, index) => {
+        const bubble = ce('div', 'bubble', segment);
+        if (!options.final && !run.playbackDone && state.mode !== 'complete' && index === segments.length - 1) {
+          bubble.classList.add('typing');
+        }
+        if (incomplete) bubble.classList.add('incomplete');
+        reply.append(bubble);
+      });
+    }
+    const started = data.started || {};
+    meta.replaceChildren();
+    meta.append(ce('div', null, `模型：${started.model_name || run.modelName || modelLabel(run.model)}（${modelLabel(run.model)}）· digest ${shortHash(started.model_digest || '')}`));
+    meta.append(ce('div', null, data.skipped ? '索引：RAG 关闭' : `索引：${shortHash(started.index_version || run.indexVersion || '')}`));
+    const removedTurns = data.completed && Number.isInteger(data.completed.removed_turns)
+      ? data.completed.removed_turns : 0;
+    if (removedTurns > 0) {
+      meta.append(ce('div', 'result-note', `token 预算已省略较早的 ${removedTurns} 轮对话，模型看不到它们。`));
+    }
+    if (data.requestCompleted && data.requestCompleted.log_saved === false) {
+      meta.append(ce('div', 'result-note', `回复完成，记录未保存：${data.requestCompleted.log_error || '写盘失败'}`));
+    }
+  }
+
+  // ------------------------------------------------------------ 聊天区
+
+  function scrollChatIfNearBottom(force = false) {
+    const el = refs.messages;
+    const near = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+    if (force || near) el.scrollTop = el.scrollHeight;
+  }
+  function appendUser(run, text, reuseEl) {
+    let el = reuseEl;
+    if (!el) {
+      el = ce('div', 'msg user');
+      refs.messages.append(el);
+    }
+    el.classList.remove('failed');
+    el.replaceChildren();
+    el.append(ce('div', 'bubble', text));
+    const meta = ce('div', 'meta', `你 · ${modelLabel(run.model)} · RAG ${run.rag ? '开' : '关'}`);
+    el.append(meta);
+    run.userEl = el;
+    scrollChatIfNearBottom(true);
+  }
+  function ensureAssistant(run) {
+    if (run.assistantEl) return;
+    const el = ce('div', 'msg assistant');
+    const bubbles = ce('div', 'bubbles');
+    const meta = ce('div', 'assistant-meta meta');
+    el.append(bubbles, meta);
+    refs.messages.append(el);
+    run.assistantEl = el;
+    run.assistantBubbles = bubbles;
+    run.assistantMeta = meta;
+    renderAssistantWaiting(run);
+  }
+  function renderAssistantWaiting(run) {
+    run.assistantBubbles.replaceChildren(ce('div', 'bubble placeholder', '正在生成…'));
+    run.assistantMeta.textContent = '等待结果屏播放';
+  }
+  function renderAssistantSegments(run, segments, options = {}) {
+    run.assistantBubbles.replaceChildren();
+    if (!segments.length) {
+      run.assistantBubbles.append(ce('div', 'bubble placeholder', '正在生成…'));
+      return;
+    }
+    segments.forEach((segment, index) => {
+      const bubble = ce('div', 'bubble', segment);
+      if (options.typing && index === segments.length - 1) bubble.classList.add('typing');
+      run.assistantBubbles.append(bubble);
+    });
+  }
+  function updateAssistant(run, options = {}) {
+    if (state.currentRun !== run) return;
+    ensureAssistant(run);
+    if (run.errorHandled) return;
+    const reveal = state.focus === 2 || run.playbackDone || state.mode === 'complete';
+    if (!reveal) {
+      renderAssistantWaiting(run);
+      return;
+    }
+    const data = run.data;
+    if (data.completed && (options.final || run.playbackDone || state.mode === 'complete')) {
+      renderAssistantSegments(run, data.completed.segments || []);
+      const gen = data.completed.generation_ms;
+      const removed = Number.isInteger(data.completed.removed_turns) ? data.completed.removed_turns : 0;
+      const trimmed = removed > 0 ? ` · 已省略 ${removed} 轮较早对话` : '';
+      run.assistantMeta.textContent = `${modelLabel(run.model)} · 完成 · 生成 ${gen}ms${trimmed}`;
+      return;
+    }
+    if (data.responseStarted) {
+      const segments = visibleSegments(data.streamText || '');
+      renderAssistantSegments(run, segments, { typing: true });
+      run.assistantMeta.textContent = `${modelLabel(run.model)} · 生成中…`;
+      return;
+    }
+    renderAssistantWaiting(run);
+  }
+  function clearRetryButtons() {
+    document.querySelectorAll('.retry-button').forEach(button => button.remove());
+  }
+  function markUserFailed(run) {
+    if (!run.userEl) return;
+    run.userEl.classList.add('failed');
+    const meta = run.userEl.querySelector('.meta');
+    if (meta) meta.textContent = `失败 · ${modelLabel(run.model)} · RAG ${run.rag ? '开' : '关'} · 未加入成功历史`;
+  }
+  function updateAssistantError(run, failure) {
+    if (state.currentRun !== run) return;
+    ensureAssistant(run);
+    clearRetryButtons();
+    run.assistantEl.classList.add('failed');
+    const partial = visibleSegments(run.data.streamText || '');
+    const nodes = partial.map(segment => {
+      const bubble = ce('div', 'bubble incomplete', segment);
+      return bubble;
+    });
+    const errorBubble = ce('div', 'bubble error-bubble', `${failure.code} · ${stageLabel(failure.stage)}\n${failure.message}`);
+    nodes.push(errorBubble);
+    if (run.message) {
+      const actions = ce('div', 'error-actions');
+      const retry = ce('button', 'retry-button', '重试本条');
+      retry.type = 'button';
+      retry.addEventListener('click', () => retryFailed(run));
+      actions.append(retry);
+      nodes.push(actions);
+    }
+    run.assistantBubbles.replaceChildren(...nodes);
+    run.assistantMeta.textContent = '未完成 · 部分回复未加入成功历史';
+  }
+
+  // ------------------------------------------------------------ 播放与运行
+
+  function createRun(message, history, options = {}) {
+    const now = performance.now();
+    return {
+      id: uuid(),
+      message,
+      history,
+      model: state.model,
+      rag: ragActive(),
+      startedAt: now,
+      data: {
+        query: null,
+        started: null,
+        topics: null,
+        selectedTopicIds: [],
+        items: null,
+        memory: null,
+        skipped: false,
+        responseStarted: false,
+        responseStartedPayload: null,
+        streamText: '',
+        completed: null,
+        requestCompleted: null,
+        error: null
+      },
+      waiters: {},
+      topicsRendered: false,
+      itemsRendered: false,
+      resultBuilt: false,
+      resultRefs: null,
+      itemRows: null,
+      userEl: null,
+      assistantEl: null,
+      assistantBubbles: null,
+      assistantMeta: null,
+      committed: false,
+      terminal: null,
+      cancelled: false,
+      errorHandled: false,
+      playbackDone: false,
+      resultFocusAt: null,
+      candidateFocusAt: null,
+      modelName: null,
+      modelDigest: null,
+      indexVersion: null,
+      isRetry: !!options.isRetry
+    };
+  }
+  function signal(run, key, value) {
+    run.data[key] = value;
+    const waiters = run.waiters[key];
+    if (waiters && waiters.length) {
+      run.waiters[key] = [];
+      waiters.forEach(resolve => resolve(value));
+    }
+  }
+  function waitFor(run, key) {
+    if (run.cancelled) return Promise.resolve(null);
+    const value = run.data[key];
+    if (value !== null && value !== undefined) return Promise.resolve(value);
+    return new Promise(resolve => {
+      if (!run.waiters[key]) run.waiters[key] = [];
+      run.waiters[key].push(resolve);
+    });
+  }
+  function resolveWaiters(run) {
+    Object.values(run.waiters).forEach(list => list.forEach(resolve => resolve(null)));
+    run.waiters = {};
+  }
+  function isActive(run) {
+    return state.currentRun === run && !run.cancelled && !run.errorHandled;
+  }
+  async function holdUntil(time, run) {
+    const remain = time - performance.now();
+    if (remain > 0) await sleep(remain);
+    return isActive(run);
+  }
+  async function transitionTo(index, run) {
+    setFocus(index);
+    if (reducedMotion()) return isActive(run);
+    await sleep(TRANSITION_MS);
+    return isActive(run);
+  }
+  function finishPlayback(run) {
+    if (!isActive(run)) return;
+    if (state.mode === 'complete') return;
+    if (!run.data.requestCompleted || !run.data.completed) return;
+    run.playbackDone = true;
+    state.mode = 'complete';
+    state.availableScreens = 2;
+    hideAlert();
+    const completed = run.data.requestCompleted;
+    setStageStatus('complete', '完成', `后端真实总耗时 ${completed.total_ms}ms · 可回看三屏`);
+    setFocus(2, { animate: false });
+    renderResult(run, { final: true });
+    updateAssistant(run, { final: true });
+    if (completed.log_saved === false) {
+      showAlert(`回复完成，但运行记录未保存：${completed.log_error || '写盘失败'}`, 'warn');
+    }
+    updateControls();
+    scrollChatIfNearBottom();
+  }
+  async function playback(run) {
+    const minMs = stageMinMs();
+    if (!run.rag) {
+      const outcome = await waitFor(run, 'retrievalOutcome');
+      if (!isActive(run)) return;
+      if (outcome && outcome.type === 'skipped') renderSkipped(run);
+      await waitFor(run, 'responseStarted');
+      if (!isActive(run)) return;
+      run.resultFocusAt = performance.now();
+      if (!(await transitionTo(2, run))) return;
+      renderResult(run, { streaming: true });
+      updateAssistant(run);
+      await waitFor(run, 'responseCompleted');
+      if (!isActive(run)) return;
+      renderResult(run, { final: true });
+      updateAssistant(run, { final: true });
+      await waitFor(run, 'requestCompleted');
+      if (!isActive(run)) return;
+      if (!(await holdUntil(run.resultFocusAt + minMs, run))) return;
+      finishPlayback(run);
+      return;
+    }
+    const outcome = await waitFor(run, 'retrievalOutcome');
+    if (!isActive(run)) return;
+    if (outcome && outcome.type === 'skipped') {
+      renderSkipped(run);
+    } else {
+      await renderTopics(run, { animate: true });
+      if (!isActive(run)) return;
+    }
+    if (!(await holdUntil(run.startedAt + minMs, run))) return;
+    run.candidateFocusAt = performance.now();
+    if (!(await transitionTo(1, run))) return;
+    await renderItems(run, { animate: true });
+    if (!isActive(run)) return;
+    await waitFor(run, 'memory');
+    if (!isActive(run)) return;
+    applyItemSelection(run);
+    if (!(await holdUntil(run.candidateFocusAt + minMs, run))) return;
+    await waitFor(run, 'responseStarted');
+    if (!isActive(run)) return;
+    run.resultFocusAt = performance.now();
+    if (!(await transitionTo(2, run))) return;
+    renderResult(run, { streaming: true });
+    updateAssistant(run);
+    await waitFor(run, 'responseCompleted');
+    if (!isActive(run)) return;
+    renderResult(run, { final: true });
+    updateAssistant(run, { final: true });
+    if (!(await holdUntil(run.resultFocusAt + minMs, run))) return;
+    await waitFor(run, 'requestCompleted');
+    if (!isActive(run)) return;
+    finishPlayback(run);
+  }
+
+  const { ProtocolError } = Protocol;
+
+  class ApiFailure extends Error {
+    constructor(code, stage, message, retryable) {
+      super(message);
+      this.code = code;
+      this.stage = stage;
+      this.message = message;
+      this.retryable = !!retryable;
+    }
+  }
+  function normalizeError(error) {
+    if (error instanceof ApiFailure) return error;
+    if (error instanceof ProtocolError) return new ApiFailure('PROTOCOL_ERROR', 'stream', error.message, false);
+    return new ApiFailure('INTERNAL_ERROR', 'internal', error && error.message ? error.message : String(error), false);
+  }
+
+  // 帧解析本体在 web/protocol.js（可 Node 直测）；这里只叠加页面私有约束：事件名必须在 KNOWN_EVENTS 内。
+  function createSseParser(requestId, onRecord) {
+    const parser = Protocol.createParser(requestId, record => {
+      if (!KNOWN_EVENTS.has(record.event)) {
+        throw new ProtocolError(`未知 SSE 事件：${record.event}`);
+      }
+      onRecord(record);
+    });
+    return {
+      feed: bytes => parser.feed(bytes),
+      finish: () => parser.finish(),
+    };
+  }
+
+  function handleRecord(run, record) {
+    if (state.currentRun !== run || run.cancelled || run.errorHandled) return;
+    // 载荷契约在 web/protocol.js 里统一校验（可 Node 直测），这里只管状态迁移与渲染。
+    Protocol.assertPayload(record.event, record.payload);
+    const p = record.payload;
+    switch (record.event) {
+      case 'request.started': {
+        run.data.started = p;
+        run.modelName = p.model_name;
+        run.modelDigest = p.model_digest;
+        run.indexVersion = p.index_version;
+        setStageStatus('running', run.rag ? '检索中' : '生成中', run.rag ? '已受理；正在计算真实分数' : 'RAG 已关闭；等待模型输出');
+        break;
+      }
+      case 'retrieval.started': {
+        run.data.query = typeof p.query === 'string' ? p.query : '';
+        const topicList = refs.topicList;
+        let line = topicList.querySelector('.query-line');
+        if (!line) {
+          line = ce('div', 'query-line');
+          topicList.prepend(line);
+        }
+        line.textContent = `检索 query：\n${run.data.query}`;
+        break;
+      }
+      case 'topics.ranked': {
+        run.data.topics = p.topics;
+        run.data.selectedTopicIds = p.selected_topic_ids;
+        signal(run, 'retrievalOutcome', { type: 'topics' });
+        break;
+      }
+      case 'items.ranked': {
+        run.data.items = p.items;
+        if (Array.isArray(p.selected_topic_ids)) run.data.selectedTopicIds = p.selected_topic_ids;
+        signal(run, 'items', p.items);
+        break;
+      }
+      case 'memory.selected': {
+        run.data.memory = p;
+        signal(run, 'memory', p);
+        if (run.itemsRendered) applyItemSelection(run);
+        if (state.focus === 2) renderResult(run, { streaming: true });
+        break;
+      }
+      case 'retrieval.skipped': {
+        run.data.skipped = true;
+        run.data.topics = [];
+        run.data.items = [];
+        run.data.memory = null;
+        signal(run, 'retrievalOutcome', { type: 'skipped' });
+        break;
+      }
+      case 'response.started': {
+        run.data.responseStarted = true;
+        run.data.responseStartedPayload = p;
+        signal(run, 'responseStarted', p);
+        updateAssistant(run);
+        break;
+      }
+      case 'response.delta': {
+        run.data.streamText += p.text;
+        if (state.focus === 2) scheduleResultUpdate(run);
+        updateAssistant(run);
+        break;
+      }
+      case 'response.completed': {
+        run.data.completed = p;
+        signal(run, 'responseCompleted', p);
+        if (state.focus === 2) renderResult(run, { final: true });
+        updateAssistant(run, { final: true });
+        break;
+      }
+      case 'request.completed': {
+        if (!run.data.completed) throw new ProtocolError('request.completed 早于 response.completed');
+        run.terminal = 'completed';
+        run.data.requestCompleted = p;
+        commitHistory(run);
+        if (state.mode === 'running') {
+          state.mode = 'draining';
+          setStageStatus('draining', '后端完成', '展示队列收尾中；结束前不可翻屏');
+          updateControls();
+        }
+        signal(run, 'requestCompleted', p);
+        break;
+      }
+      case 'request.error': {
+        const failure = new ApiFailure(p.code, p.stage, p.message, p.retryable);
+        run.terminal = 'error';
+        run.data.error = failure;
+        run.data.errorTimings = Number.isInteger(p.total_ms) ? { total_ms: p.total_ms } : null;
+        signal(run, 'requestCompleted', null);
+        handleError(run, failure);
+        break;
+      }
+      default:
+        throw new ProtocolError(`未知事件：${record.event}`);
+    }
+  }
+  function scheduleResultUpdate(run) {
+    if (run.resultUpdatePending) return;
+    run.resultUpdatePending = true;
+    requestAnimationFrame(() => {
+      run.resultUpdatePending = false;
+      if (isActive(run) && state.focus === 2) {
+        renderResult(run, { streaming: true });
+        updateAssistant(run);
+      }
+    });
+  }
+  function commitHistory(run) {
+    if (run.committed) return;
+    const completed = run.data.completed;
+    if (!completed || !Array.isArray(completed.segments) || !completed.segments.length) return;
+    state.history.push(
+      { role: 'user', content: run.message },
+      {
+        role: 'assistant',
+        // 只写正文：旧模型的 <切分>/</切分> 属于分段协议，不应进入下一轮上下文。
+        content: Segmentation.cleanHistoryText(completed.text) || completed.segments.join('')
+      }
+    );
+    run.committed = true;
+    const meta = run.userEl && run.userEl.querySelector('.meta');
+    if (meta) meta.textContent = `你 · ${modelLabel(run.model)} · RAG ${run.rag ? '开' : '关'} · 已加入本轮历史`;
+  }
+  function handleError(run, failure) {
+    if (!run || state.currentRun !== run) return;
+    if (run.errorHandled) return;
+    const apiFailure = normalizeError(failure);
+    run.cancelled = true;
+    run.errorHandled = true;
+    run.terminal = 'error';
+    run.error = apiFailure;
+    resolveWaiters(run);
+    clearRetryButtons();
+    const hasTopics = Array.isArray(run.data.topics) && run.data.topics.length > 0;
+    const hasItems = Array.isArray(run.data.items) && run.data.items.length > 0;
+    const hasResult = run.data.responseStarted || !!run.data.streamText;
+    state.availableScreens = Capabilities.availableScreens({ hasItems, hasResult });
+    state.mode = 'error';
+    hideAlert();
+    if (run.data.skipped) {
+      renderSkipped(run);
+    } else if (hasTopics) {
+      renderTopics(run, { animate: false }).catch(() => {});
+    } else {
+      refs.topicList.replaceChildren(emptyCard('本轮未完成', '没有取得主题排名。'));
+    }
+    // 失败是终态：没拿到的面板要明确说"没拿到"，不能留着"等待…"的文案骗人。
+    if (hasItems) {
+      renderItems(run, { animate: false }).catch(() => {});
+    } else {
+      refs.itemList.replaceChildren(emptyCard('本轮未完成', '没有取得候选排名。'));
+    }
+    if (hasResult) {
+      renderResult(run, { streaming: true });
+    } else {
+      refs.resultList.replaceChildren(emptyCard('本轮未完成', '模型没有开始回复。'));
+    }
+    setFocus(state.availableScreens, { animate: false });
+    updateAssistantError(run, apiFailure);
+    markUserFailed(run);
+    showAlert(`${apiFailure.code} · ${stageLabel(apiFailure.stage)}：${apiFailure.message}`, 'error');
+    setStageStatus('error', `失败 · ${stageLabel(apiFailure.stage)}`, `${apiFailure.code}：${apiFailure.message}`);
+    state.lastFailed = {
+      run,
+      message: run.message,
+      history: run.history.slice(),
+      userEl: run.userEl,
+      assistantEl: run.assistantEl
+    };
+    updateControls();
+    scrollChatIfNearBottom();
+  }
+
+  // ------------------------------------------------------------ 发送与重试
+
+  async function consumeRequest(run) {
+    let response;
+    try {
+      response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          request_id: run.id,
+          model: run.model,
+          rag_enabled: run.rag,
+          history: run.history,
+          message: run.message
+        })
+      });
+    } catch (error) {
+      throw new ApiFailure('NETWORK_ERROR', 'connection', `无法连接后端：${error && error.message ? error.message : error}`, true);
+    }
+    if (!response.ok) {
+      let info = { code: `HTTP_${response.status}`, stage: 'admission', message: `后端返回 HTTP ${response.status}`, retryable: false };
+      try {
+        const text = await response.text();
+        const payload = JSON.parse(text);
+        if (payload && payload.error) {
+          info = {
+            code: payload.error.code || info.code,
+            stage: payload.error.stage || 'admission',
+            message: payload.error.message || info.message,
+            retryable: !!payload.error.retryable
+          };
+        }
+      } catch (_) {}
+      throw new ApiFailure(info.code, info.stage, info.message, info.retryable);
+    }
+    const ctype = (response.headers.get('Content-Type') || '').toLowerCase();
+    if (!ctype.includes('text/event-stream')) {
+      throw new ApiFailure('PROTOCOL_ERROR', 'stream', '响应不是 text/event-stream', false);
+    }
+    if (!response.body || typeof response.body.getReader !== 'function') {
+      throw new ApiFailure('PROTOCOL_ERROR', 'stream', '浏览器不支持流式响应', false);
+    }
+    const reader = response.body.getReader();
+    const parser = createSseParser(run.id, record => handleRecord(run, record));
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        parser.feed(value);
+      }
+      parser.finish();
+    } catch (error) {
+      try { await reader.cancel(); } catch (_) {}
+      throw error;
+    }
+    if (!run.terminal && !run.errorHandled) {
+      throw new ApiFailure('PROTOCOL_ERROR', 'stream', '事件流结束但没有终态', false);
+    }
+  }
+
+  function sendMessage(rawText, options = {}) {
+    if (!state.status) {
+      setComposerError('状态尚未就绪，请先重新检查。');
+      return false;
+    }
+    const text = String(rawText || '').trim();
+    const reason = Capabilities.sendBlockedReason({
+      locked: isLocked(),
+      modelOk: hasUsableModel(),
+      intent: state.ragEnabled,
+      indexReady: ragUsable(),
+      textOk: text.length > 0,
+      countOk: Array.from(text).length <= MAX_MESSAGE_CODEPOINTS,
+    });
+    if (reason) {
+      const messages = {
+        locked: '上一轮尚未结束，结束后再发送。',
+        model: '所选聊天模型不可用。',
+        rag_unavailable: 'RAG 索引不可用；可关闭 RAG 后聊天。',
+        text: '',
+        count: `消息超过 ${MAX_MESSAGE_CODEPOINTS} 个 Unicode 码点。`,
+      };
+      setComposerError(messages[reason] || '');
+      return false;
+    }
+    setComposerError('');
+    if (!options.isRetry) {
+      clearRetryButtons();
+      state.lastFailed = null;
+    }
+    const prior = (options.historyOverride ? options.historyOverride.slice() : state.history.slice()).slice(-MAX_HISTORY_ITEMS);
+    const run = createRun(text, prior, options);
+    state.currentRun = run;
+    state.mode = 'running';
+    renderRoundReset(run);
+    appendUser(run, text, options.reuseUserEl || null);
+    ensureAssistant(run);
+    setStageStatus('running', ragActive() ? '检索中' : '生成中', Capabilities.waitingDetail({ ragActive: ragActive(), warmReady: warmReady() }));
+    if (!options.isRetry) {
+      refs.input.value = '';
+      updateCharCount();
+    }
+    updateControls();
+    playback(run).catch(error => {
+      if (!run.errorHandled) handleError(run, normalizeError(error));
+    });
+    consumeRequest(run).catch(error => {
+      if (!run.errorHandled) handleError(run, normalizeError(error));
+    });
+    return true;
+  }
+
+  function retryFailed(run) {
+    if (isLocked()) return;
+    const failed = state.lastFailed;
+    if (!failed || failed.run !== run) return;
+    const { message, history, userEl, assistantEl } = failed;
+    // 先确认这次重试真的被受理（后端未就绪、模型消失、RAG 失效都会在前面拦下），
+    // 再清理失败气泡；否则错误详情和重试入口会一起消失，用户只能重新输入。
+    if (!sendMessage(message, { historyOverride: history, reuseUserEl: userEl, isRetry: true })) return;
+    if (assistantEl) assistantEl.remove();
+    if (state.lastFailed && state.lastFailed.run === run) state.lastFailed = null;
+  }
+
+  function clearConversation(detail) {
+    if (isLocked()) return;
+    state.history = [];
+    state.currentRun = null;
+    state.lastFailed = null;
+    state.mode = 'idle';
+    state.availableScreens = 0;
+    refs.messages.replaceChildren();
+    refs.input.value = '';
+    updateCharCount();
+    renderRoundReset(null);
+    hideAlert();
+    setStageStatus('idle', '等待发送', detail || '输入消息后开始检索与生成');
+    setComposerError('');
+    updateControls();
+  }
+
+  // ------------------------------------------------------------ 事件绑定
+
+  function onModelChange() {
+    if (isLocked()) {
+      refs.modelSelect.value = state.model;
+      return;
+    }
+    const next = refs.modelSelect.value;
+    if (next === state.model) return;
+    state.model = next;
+    clearConversation('已切换模型，开始新对话');
+    if (state.status) renderStatus();
+  }
+  function onRagChange() {
+    if (isLocked()) {
+      refs.ragToggle.checked = state.ragEnabled;
+      return;
+    }
+    state.ragEnabled = !!refs.ragToggle.checked;
+    clearConversation('已切换检索模式，开始新对话');
+  }
+  function onKeydown(event) {
+    const target = event.target;
+    const editable = target && (
+      target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' ||
+      target.tagName === 'SELECT' || target.isContentEditable
+    );
+    if (editable) return;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      if (!canNavigate()) return;
+      event.preventDefault();
+      go(event.key === 'ArrowRight' ? 1 : -1);
+    }
+  }
+  function onWheel(event) {
+    const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY) || event.shiftKey;
+    if (!horizontal) return;
+    event.preventDefault();
+    if (!canNavigate()) return;
+    const now = performance.now();
+    if (now - state.wheelAt < 500) return;
+    state.wheelAt = now;
+    const direction = event.shiftKey
+      ? (event.deltaY > 0 ? 1 : -1)
+      : (event.deltaX > 0 ? 1 : -1);
+    go(direction);
+  }
+  let drag = null;
+  function onPointerDown(event) {
+    if (event.button !== 0) return;
+    const target = event.target;
+    if (target && target.closest && target.closest('button,a,summary,input,textarea,select,details')) return;
+    drag = { x: event.clientX, y: event.clientY, id: event.pointerId, active: false };
+  }
+  function onPointerMove(event) {
+    if (!drag || event.pointerId !== drag.id) return;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    if (!drag.active && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+      drag.active = true;
+      refs.viewport.classList.add('dragging');
+      try { refs.viewport.setPointerCapture(event.pointerId); } catch (_) {}
+    }
+    if (drag.active) event.preventDefault();
+  }
+  function endDrag(event) {
+    if (!drag) return;
+    const dx = event.clientX - drag.x;
+    const active = drag.active;
+    drag = null;
+    refs.viewport.classList.remove('dragging');
+    if (active && canNavigate()) {
+      if (dx < -60) go(1);
+      else if (dx > 60) go(-1);
+    }
+  }
+  function onVisibilityChange() {
+    if (document.visibilityState !== 'visible') return;
+    const run = state.currentRun;
+    if (run && state.mode === 'complete') {
+      renderResult(run, { final: true });
+      updateAssistant(run, { final: true });
+    }
+  }
+
+  function init() {
+    refs.sendButton.addEventListener('click', () => sendMessage(refs.input.value));
+    refs.input.addEventListener('input', () => { updateCharCount(); updateControls(); });
+    refs.input.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        if (sendMessage(refs.input.value)) setComposerError('');
+      }
+    });
+    refs.newChat.addEventListener('click', () => clearConversation('已开始新对话'));
+    refs.modelSelect.addEventListener('change', onModelChange);
+    refs.ragToggle.addEventListener('change', onRagChange);
+    refs.refreshStatus.addEventListener('click', loadStatus);
+    refs.prevStage.addEventListener('click', () => go(-1));
+    refs.nextStage.addEventListener('click', () => go(1));
+    refs.dots.forEach(dot => {
+      dot.addEventListener('click', () => {
+        if (!canNavigate()) return;
+        const target = Number(dot.dataset.stage);
+        if (target < 0 || target > state.availableScreens) return;
+        go(target - state.focus);
+      });
+    });
+    document.addEventListener('keydown', onKeydown);
+    refs.viewport.addEventListener('wheel', onWheel, { passive: false });
+    refs.viewport.addEventListener('pointerdown', onPointerDown);
+    refs.viewport.addEventListener('pointermove', onPointerMove, { passive: false });
+    refs.viewport.addEventListener('pointerup', endDrag);
+    refs.viewport.addEventListener('pointercancel', () => {
+      drag = null;
+      refs.viewport.classList.remove('dragging');
+    });
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    setFocus(0, { animate: false });
+    renderRoundReset(null);
+    setStageStatus('idle', '等待发送', '输入消息后开始检索与生成');
+    updateCharCount();
+    updateControls();
+    loadStatus();
+  }
+
+  // ------------------------------------------------------------ 测试钩子
+
+  function parseSseChunks(chunks, requestId) {
+    const events = [];
+    let error = null;
+    const parser = createSseParser(requestId, record => events.push(record));
+    try {
+      chunks.forEach(chunk => {
+        parser.feed(chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk));
+      });
+      parser.finish();
+    } catch (err) {
+      error = err && err.message ? err.message : String(err);
+    }
+    return { events, error };
+  }
+
+  window.__llmDemo = {
+    getState() {
+      const run = state.currentRun;
+      return {
+        mode: state.mode,
+        focus: state.focus,
+        availableScreens: state.availableScreens,
+        locked: isLocked(),
+        canNavigate: canNavigate(),
+        history: state.history.map(item => ({ ...item })),
+        status: state.status,
+        stageLabel: refs.stageLabel.textContent,
+        stageDetail: refs.stageDetail.textContent,
+        topicScores: [...refs.topicList.querySelectorAll('.topic-row')].map(row => ({
+          id: row.dataset.id,
+          rank: Number(row.dataset.rank),
+          score: row.querySelector('.score') ? row.querySelector('.score').textContent : null,
+          selected: row.classList.contains('selected')
+        })),
+        itemScores: [...refs.itemList.querySelectorAll('.item-row')].map(row => ({
+          id: row.dataset.id,
+          rank: Number(row.dataset.rank),
+          score: row.querySelector('.score') ? row.querySelector('.score').textContent : null,
+          selected: row.classList.contains('selected'),
+          decision: row.querySelector('.item-decision') ? row.querySelector('.item-decision').textContent : null
+        })),
+        replySegments: run && run.data.completed ? run.data.completed.segments : null,
+        selectedIds: run && run.data.memory ? run.data.memory.selected_ids : null,
+        context: run && run.data.memory ? run.data.memory.context : null,
+        totalMs: run && run.data.requestCompleted ? run.data.requestCompleted.total_ms : null,
+        logSaved: run && run.data.requestCompleted ? run.data.requestCompleted.log_saved : null,
+        error: run && run.error ? {
+          code: run.error.code,
+          stage: run.error.stage,
+          message: run.error.message,
+          retryable: run.error.retryable
+        } : null,
+        runTerminal: run ? run.terminal : null,
+        requestId: run ? run.id : null,
+        runModel: run ? run.model : null,
+        runRag: run ? run.rag : null
+      };
+    },
+    testSse: parseSseChunks,
+    visibleSegments,
+    navigate: delta => go(delta)
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "source_sha256": "a691cfbe0e6cd4fe674a15ea8d2a1a1ba5d852dc26405028194f0fd18d0f835f",
+  "train_count": 27,
+  "valid_count": 8,
+  "train_items": 9,
+  "valid_items": 4,
+  "split": "active item index % 4 == 0 to validation; all variants stay with item",
+  "note": "仅改变问法，事实与答案全部来自 extensions/rag/demo 的公开演示语料；验证条目不参与训练。"
+}

@@ -1,0 +1,12 @@
+{
+  "model": ".runtime/models/Qwen2.5-0.5B-Instruct",
+  "output": ".runtime/output/qwen25-0.5b-lora",
+  "train_data": "data/rag_sft_train.jsonl",
+  "max_steps": 4,
+  "learning_rate": 0.0001,
+  "rank": 8,
+  "alpha": 16,
+  "dropout": 0.05,
+  "max_length": 128,
+  "seed": 42
+}

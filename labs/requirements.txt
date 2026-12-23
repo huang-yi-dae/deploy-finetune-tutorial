@@ -1,0 +1,8 @@
+# 安装到仓库根的共享 .venv；以下为本教程实际验证版本。
+# 新环境安装前请核对 Python/CUDA 兼容性，尤其不要覆盖已有 CUDA 版 torch。
+torch==2.6.0
+transformers==5.6.0
+accelerate==1.11.0
+peft==0.18.1
+fastapi==0.151.0
+uvicorn==0.54.0

@@ -1,0 +1,8 @@
+{
+  "source": "extensions/rag/demo/knowledge_base/corpus.json",
+  "source_sha256": "a691cfbe0e6cd4fe674a15ea8d2a1a1ba5d852dc26405028194f0fd18d0f835f",
+  "train_count": 9,
+  "valid_count": 4,
+  "split": "active items; index % 4 == 0 to validation",
+  "note": "只使用 extensions/rag/demo 的公开演示语料，没有另造事实数据。"
+}

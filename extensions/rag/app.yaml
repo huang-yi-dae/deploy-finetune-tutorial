@@ -1,0 +1,32 @@
+server:
+  host: 127.0.0.1
+  port: 7860
+ollama:
+  url: http://127.0.0.1:11434
+  connect_timeout_s: 5
+  read_timeout_s: 300
+  request_timeout_s: 900
+models:
+  base: qwen3:0.6b
+  lora: qwen3-chat-lora:latest  # 旧 130 步版本；由 PEFT adapter 合并权重后烘焙，非原 adapter 直载。
+  experiments:
+    v31: qwen3-chat-v31:latest
+    retrieval: qwen3-chat-retrieval:latest
+    multiturn: qwen3-chat-multiturn:latest
+  embedding: qwen3-embedding:0.6b
+retrieval:
+  topic_k: 2
+  item_k: 3
+  min_item_score: 0.40
+  context_max_chars: 600
+generation:
+  think: false
+  temperature: 0.7
+  top_p: 0.8
+  top_k: 20
+  seed: 2026
+  num_ctx: 4096
+  num_predict: 256
+  prompt_max_tokens: 3072
+presentation:
+  stage_min_ms: 1000

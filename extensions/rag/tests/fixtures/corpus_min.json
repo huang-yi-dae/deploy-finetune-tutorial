@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "topics": [
+    {"id": "identity", "title": "身份", "description": "测试身份范围。"},
+    {"id": "relationships", "title": "关系", "description": "测试关系范围。"},
+    {"id": "experiences", "title": "个人经历", "description": "测试经历范围。"},
+    {"id": "courses", "title": "课程", "description": "测试课程范围。"},
+    {"id": "preferences", "title": "偏好与约定", "description": "测试偏好范围。"}
+  ],
+  "items": [
+    {"id": "identity-1", "topic_id": "identity", "title": "身份一", "text": "测试身份第一条。", "recorded_at": "2025-01-01", "validity": "测试夹具状态。", "active": true, "source": {"file": "fixture_chat_01.txt", "lines": [2, 3]}},
+    {"id": "identity-2", "topic_id": "identity", "title": "身份二", "text": "测试身份第二条。", "recorded_at": null, "validity": "测试夹具状态。", "active": true, "source": {"file": "fixture_chat_01.txt", "lines": [4]}},
+    {"id": "relationships-1", "topic_id": "relationships", "title": "关系一", "text": "测试关系第一条。", "recorded_at": "2025-01-02", "validity": "测试夹具状态。", "active": true, "source": {"file": "fixture_chat_01.txt", "lines": [6, 7]}},
+    {"id": "relationships-2", "topic_id": "relationships", "title": "关系二", "text": "测试关系第二条。", "recorded_at": "2025-01-03", "validity": "测试夹具状态。", "active": true, "source": {"file": "fixture_chat_01.txt", "lines": [8]}},
+    {"id": "experiences-1", "topic_id": "experiences", "title": "经历一", "text": "测试经历第一条。", "recorded_at": "2025-01-04", "validity": "测试夹具状态。", "active": true, "source": {"file": "fixture_chat_01.txt", "lines": [10, 11]}},
+    {"id": "experiences-2", "topic_id": "experiences", "title": "经历二", "text": "测试经历第二条。", "recorded_at": "2025-01-05", "validity": "测试夹具状态。", "active": true, "source": {"file": "fixture_chat_01.txt", "lines": [12]}},
+    {"id": "courses-1", "topic_id": "courses", "title": "课程一", "text": "测试课程第一条。", "recorded_at": "2025-01-06", "validity": "测试夹具状态。", "active": true, "source": {"file": "fixture_chat_01.txt", "lines": [14, 15]}},
+    {"id": "courses-2", "topic_id": "courses", "title": "课程二", "text": "测试课程第二条。", "recorded_at": "2025-01-07", "validity": "测试夹具状态。", "active": true, "source": {"file": "fixture_chat_01.txt", "lines": [16]}},
+    {"id": "preferences-1", "topic_id": "preferences", "title": "偏好一", "text": "测试偏好第一条。", "recorded_at": "2025-01-08", "validity": "测试夹具状态。", "active": true, "source": {"file": "fixture_chat_01.txt", "lines": [18, 19]}},
+    {"id": "preferences-2", "topic_id": "preferences", "title": "偏好二", "text": "测试偏好第二条。", "recorded_at": "2025-01-09", "validity": "测试夹具状态。", "active": true, "source": {"file": "fixture_chat_01.txt", "lines": [20]}}
+  ]
+}
